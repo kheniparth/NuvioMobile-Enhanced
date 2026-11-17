@@ -1,7 +1,9 @@
-"""Merge the stalker Live TV sources into Nuvio's nuvio_live_tv.xml SharedPreferences.
+"""Merge the stalker Live TV sources into Nuvio's Live TV settings store.
 
-Reads the current XML on stdin (may be empty) and values from env, writes the new XML to stdout.
-Exit 3 = nothing to change. Formats mirror LiveTvStorage.android.kt and LiveTvRepository.kt.
+Reads the current store on stdin (may be empty) and values from env, writes the new store to stdout.
+Default format: Android's nuvio_live_tv.xml SharedPreferences. With --properties: the desktop app's
+nuvio_live_tv.properties (java.util.Properties, written by DesktopStorage). Same keys and values in both.
+Exit 3 = nothing to change. Formats mirror LiveTvStorage.android.kt / .desktop.kt and LiveTvRepository.kt.
 Run `python3 scripts/tv-livetv-prefs.py --self-test` to check it.
 """
 import os
@@ -38,33 +40,82 @@ def put(xml, key, value):
     return xml.replace("</map>", f'    <string name="{key}">{xml_escape(value)}</string>\n</map>')
 
 
+def props_load(text):
+    """java.util.Properties.load subset: key=value lines, # comments, backslash escapes incl. \\uXXXX."""
+    out = {}
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip()[0] in "#!":
+            continue
+        m = re.match(r"((?:\\.|[^=:\\])*)[=:](.*)", line)  # DesktopStorage never writes continuation lines
+        if m:
+            out[props_unescape(m.group(1).strip())] = props_unescape(m.group(2))
+    return out
+
+
+def props_unescape(s):
+    s = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), s)
+    return re.sub(r"\\(.)", lambda m: {"t": "\t", "n": "\n", "r": "\r", "f": "\f"}.get(m.group(1), m.group(1)), s)
+
+
+def props_escape(s, key=False):
+    s = s.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r").replace("\f", "\\f")
+    s = re.sub(r"([=:#!])", r"\\\1", s)
+    if key:
+        s = s.replace(" ", "\\ ")
+    s = re.sub(r"^ ", r"\\ ", s)
+    return re.sub(r"[^\x20-\x7e]", lambda m: f"\\u{ord(m.group()):04X}", s)
+
+
+def props_store(d):
+    return "#Nuvio desktop preferences\n" + "".join(f"{props_escape(k, True)}={props_escape(v)}\n" for k, v in d.items())
+
+
+def merge_properties(text, env):
+    d = props_load(text)
+    store = {"get": d.get, "put": lambda k, v: d.__setitem__(k, v)}
+    changed = merge_into(store, env)
+    return props_store(d), changed
+
+
 def merge(xml, env):
     if "</map>" not in xml:
         xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>\n"
+    box = [xml]
+
+    def put_xml(key, value):
+        box[0] = put(box[0], key, value)
+
+    changed = merge_into({"get": lambda k: get(box[0], k), "put": put_xml}, env)
+    return box[0], changed
+
+
+def merge_into(store, env):
     p = env["PROFILE"]
     changed = False
 
     def want(key, value):
-        nonlocal xml, changed
-        if get(xml, key) != value:
-            xml, changed = put(xml, key, value), True
+        nonlocal changed
+        if store["get"](key) != value:
+            store["put"](key, value)
+            changed = True
 
+    read = store["get"]
     if env.get("PORTAL") and env.get("MAC"):
-        old = (get(xml, f"stalker_settings_{p}") or "").split(FS)
+        old = (read(f"stalker_settings_{p}") or "").split(FS)
         enabled = old[4] if len(old) > 4 else "true"  # keep the user's on/off choice
         want(f"stalker_settings_{p}", FS.join([env["PORTAL"], env["MAC"].upper(), "", "", enabled]))
     if env.get("XT_URL"):
-        old = (get(xml, f"xtream_settings_{p}") or "").split(FS)
+        old = (read(f"xtream_settings_{p}") or "").split(FS)
         enabled = old[3] if len(old) > 3 else "true"
         want(f"xtream_settings_{p}", FS.join([env["XT_URL"], env.get("XT_USER", "test"), env.get("XT_PASS", "test"), enabled]))
     if env.get("M3U"):
-        records = [r for r in (get(xml, f"playlists_blob_{p}") or "").split(RS) if r]
+        records = [r for r in (read(f"playlists_blob_{p}") or "").split(RS) if r]
         ours = next((r for r in records if r.split(FS)[0] == PLAYLIST_ID), None)
         enabled = ours.split(FS)[4] if ours and len(ours.split(FS)) > 4 else "true"
         record = FS.join(esc_field(f) for f in [PLAYLIST_ID, "Stalker M3U", "Url", env["M3U"], enabled])
         merged = [record if r is ours else r for r in records] + ([record] if ours is None else [])
         want(f"playlists_blob_{p}", RS.join(merged))
-    return xml, changed
+    return changed
 
 
 def self_test():
@@ -88,6 +139,14 @@ def self_test():
     assert changed and len(recs) == 2 and recs[1].split(FS)[3] == env["M3U"]
     xml3, _ = merge("", env)
     assert xml3.startswith("<?xml") and get(xml3, "xtream_settings_1")
+    # Desktop .properties: other keys survive, control chars become \uXXXX, round-trips and is idempotent.
+    props_in = "#Nuvio desktop preferences\n#Mon Nov 17\nchannel_view_mode_1=Grid\nweird\\:key=a\\=b\n"
+    out, changed = merge_properties(props_in, env)
+    d = props_load(out)
+    assert changed and d["channel_view_mode_1"] == "Grid" and d["weird:key"] == "a=b", d
+    assert d["stalker_settings_1"].split(FS)[1] == "00:1A:79:AA:BB:CC" and "\\u001F" in out and "\x1f" not in out
+    assert d["playlists_blob_1"].split(FS)[3] == env["M3U"]
+    assert merge_properties(out, env) == (out, False)
     print("self-test ok")
 
 
@@ -95,6 +154,7 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         self_test()
         sys.exit(0)
-    out, changed = merge(sys.stdin.read(), os.environ)
+    fn = merge_properties if sys.argv[1:] == ["--properties"] else merge
+    out, changed = fn(sys.stdin.read(), os.environ)
     sys.stdout.write(out)
     sys.exit(0 if changed else 3)

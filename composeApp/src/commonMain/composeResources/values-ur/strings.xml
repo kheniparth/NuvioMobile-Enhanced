@@ -2364,6 +2364,8 @@
     <string name="movie_status_rumored">افواہ</string>
     <string name="movie_status_in_production">زیرِ تیاری</string>
     <string name="movie_status_post_production">بعد از تیاری</string>
+    <string name="entity_browse_title_count_one">%1$d title</string>
+    <string name="entity_browse_title_count_other">%1$d titles</string>
     <string name="layout_random_episode_sub">کسی بھی سیریز کی اقساط بے ترتیب چلائیں۔ اسے بند کرنے سے بے ترتیب پلے بیک رک جائے گا۔</string>
     <string name="random_episode_caught_up">آپ تمام اقساط دیکھ چکے ہیں۔ دوبارہ دیکھنے کے لیے تمام اقساط منتخب کریں۔</string>
     <string name="random_episode_empty_subtitle">بے ترتیب چلانے کے لیے کوئی قسط دستیاب نہیں۔</string>

@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Puts the stalker project's Live TV sources into Nuvio Enhanced on the TV:
+# Puts the stalker project's Live TV sources into Nuvio Enhanced:
 #   1. pulls portal URL, MAC, M3U and Xtream links from $STALKER_DIR/.env (default /mnt/d/stalker) into .env
 #   2. writes them into the app's Live TV settings for the profile, if missing or changed.
-# Run after a reinstall, or after the stalker credentials change:  bash scripts/tv-livetv.sh
-# Step 2 force-stops the app briefly, and only when something actually changed.
+# Run after a reinstall, or after the stalker credentials change (from WSL):
+#   bash scripts/tv-livetv.sh [--android]   the TV / phone over adb (default)
+#   bash scripts/tv-livetv.sh --windows     the Windows desktop app (%APPDATA%\Nuvio\nuvio_live_tv.properties)
+# Step 2 closes the app briefly, and only when something actually changed.
 set -euo pipefail
+target="${1:---android}"
+[[ "$target" == --android || "$target" == --windows ]] || { echo "usage: $0 [--android|--windows]" >&2; exit 2; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 env_file="$root/.env"
 touch "$env_file"
@@ -39,17 +43,42 @@ else
   echo "No $stalker_dir/.env; using the values already in .env"
 fi
 
-package="$(cfg NUVIO_PACKAGE)"; package="${package:-com.nuviodebug.com}"
 profile="$(cfg NUVIO_PROFILE_ID)"; profile="${profile:-1}"
+sources() {  # stdin: current store, stdout: merged store; extra args go to tv-livetv-prefs.py
+  PROFILE="$profile" \
+  PORTAL="$(cfg NUVIO_STALKER_PORTAL_URL)" MAC="$(cfg NUVIO_STALKER_MAC)" M3U="$(cfg NUVIO_M3U_URL)" \
+  XT_URL="$(cfg NUVIO_XTREAM_URL)" XT_USER="$(cfg NUVIO_XTREAM_USERNAME)" XT_PASS="$(cfg NUVIO_XTREAM_PASSWORD)" \
+  python3 "$root/scripts/tv-livetv-prefs.py" "$@"
+}
+
+if [[ "$target" == --windows ]]; then
+  # DesktopStorage keeps each store as <APPDATA>\Nuvio\<name>.properties (DesktopStorage.kt).
+  appdata="$(wslpath "$(cmd.exe /c 'echo %APPDATA%' 2>/dev/null | tr -d '\r')")"
+  store="$appdata/Nuvio/nuvio_live_tv.properties"
+  current="$(cat "$store" 2>/dev/null || true)"
+  new="$(printf '%s' "$current" | sources --properties)" || rc=$?
+  case "${rc:-0}" in
+    0) ;;
+    3) echo "Live TV sources in the Windows app are already up to date."; exit 0 ;;
+    *) echo "Could not build the Live TV settings" >&2; exit 1 ;;
+  esac
+  # The app keeps the store in memory and rewrites it, so it must be closed first.
+  if tasklist.exe /FI "IMAGENAME eq Nuvio.exe" 2>/dev/null | grep -qi nuvio.exe; then
+    echo "Close the Nuvio Windows app first, then run this again." >&2; exit 1
+  fi
+  mkdir -p "$(dirname "$store")"
+  printf '%s' "$new" > "$store"
+  echo "Live TV sources written to profile $profile in the Windows app ($store)."
+  exit 0
+fi
+
+package="$(cfg NUVIO_PACKAGE)"; package="${package:-com.nuviodebug.com}"
 serial="$(cfg NUVIO_TV_SERIAL)"; adb_bin="${ADB:-$(cfg ADB)}"; adb_bin="${adb_bin:-adb}"
 adb() { if [[ -n "$serial" ]]; then "$adb_bin" -s "$serial" "$@"; else "$adb_bin" "$@"; fi; }
 prefs="shared_prefs/nuvio_live_tv.xml"
 
 current="$(adb shell "run-as $package cat $prefs 2>/dev/null" | tr -d '\r' || true)"
-new="$(printf '%s' "$current" | PROFILE="$profile" \
-  PORTAL="$(cfg NUVIO_STALKER_PORTAL_URL)" MAC="$(cfg NUVIO_STALKER_MAC)" M3U="$(cfg NUVIO_M3U_URL)" \
-  XT_URL="$(cfg NUVIO_XTREAM_URL)" XT_USER="$(cfg NUVIO_XTREAM_USERNAME)" XT_PASS="$(cfg NUVIO_XTREAM_PASSWORD)" \
-  python3 "$root/scripts/tv-livetv-prefs.py")" || rc=$?
+new="$(printf '%s' "$current" | sources)" || rc=$?
 case "${rc:-0}" in
   0) ;;
   3) echo "Live TV sources on the TV are already up to date."; exit 0 ;;

@@ -2469,4 +2469,7 @@
     <string name="stream_info_subtitle_source_addon">Добавка</string>
     <string name="stream_info_subtitle_source_embedded">Вградени</string>
     <string name="stream_info_player_engine">Двигател на плейъра</string>
+    <string name="compose_nav_settings">Настройки</string>
+    <string name="entity_browse_title_count_one">%1$d заглавие</string>
+    <string name="entity_browse_title_count_other">%1$d заглавия</string>
 </resources>

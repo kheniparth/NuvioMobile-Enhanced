@@ -3074,6 +3074,9 @@
     <string name="settings_playback_fallback_startup_timeout">Batas waktu sumber untuk mulai</string>
     <string name="settings_playback_fallback_next_source_blocked_by_engine_switch">Matikan ganti engine otomatis saat error pemutaran untuk menggunakan ini.</string>
     <string name="player_error_source_startup_timeout">Sumber tidak mulai dalam %1$d detik.</string>
+    <string name="compose_nav_settings">Pengaturan</string>
+    <string name="cw_airs_in_days_format">Tayang dalam %1$d hari</string>
+    <string name="cw_airs_in_days_short_format">%1$d hari lagi</string>
     <string name="downloads_enqueue_queued">Unduhan masuk antrean</string>
     <string name="downloads_enqueue_queued_multiple">Unduhan masuk antrean</string>
     <string name="downloads_resolution_720p">720p</string>

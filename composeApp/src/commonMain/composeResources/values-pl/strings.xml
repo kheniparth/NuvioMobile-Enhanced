@@ -2550,4 +2550,9 @@
     <string name="subtitle_shadow_size">Rozmiar cienia</string>
     <string name="subtitle_outline_width">Grubość obrysu</string>
     <string name="subtitle_reset_appearance">Resetuj wygląd</string>
+    <string name="compose_nav_settings">Ustawienia</string>
+    <string name="cw_airs_in_days_format">Emisja za %1$d dni</string>
+    <string name="cw_airs_in_days_short_format">Za %1$d dni</string>
+    <string name="entity_browse_title_count_one">%1$d tytuł</string>
+    <string name="entity_browse_title_count_other">%1$d tytułów</string>
 </resources>

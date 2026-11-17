@@ -2523,4 +2523,6 @@
     <string name="subtitle_shadow_opacity">শ্যাডো অপাসিটি</string>
     <string name="subtitle_shadow_size">শ্যাডোর আকার</string>
     <string name="subtitle_reset_appearance">অ্যাপিয়ারেন্স রিসেট করুন</string>
+    <string name="entity_browse_title_count_one">%1$dটি শিরোনাম</string>
+    <string name="entity_browse_title_count_other">%1$dটি শিরোনাম</string>
 </resources>

@@ -2574,4 +2574,12 @@
     <string name="subtitle_shadow_opacity">Opacité de l’ombre</string>
     <string name="subtitle_shadow_size">Taille de l’ombre</string>
     <string name="subtitle_reset_appearance">Réinitialiser l’apparence</string>
+    <string name="compose_nav_settings">Paramètres</string>
+    <string name="settings_advanced_section_discord">DISCORD</string>
+    <string name="settings_advanced_discord_rich_presence">Discord Rich Presence</string>
+    <string name="settings_advanced_discord_rich_presence_description">Affichez ce que vous consultez ou regardez sur votre profil Discord. Désactivé par défaut.</string>
+    <string name="cw_airs_in_days_format">Diffusion dans %1$d jours</string>
+    <string name="cw_airs_in_days_short_format">Dans %1$d jours</string>
+    <string name="entity_browse_title_count_one">%1$d titre</string>
+    <string name="entity_browse_title_count_other">%1$d titres</string>
 </resources>

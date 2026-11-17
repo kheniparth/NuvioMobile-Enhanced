@@ -2978,4 +2978,7 @@
     <string name="settings_playback_page_up_next">A seguir</string>
     <string name="compose_settings_page_layout">Layout</string>
     <string name="settings_group_you">Você</string>
+    <string name="compose_nav_settings">Configurações</string>
+    <string name="entity_browse_title_count_one">%1$d título</string>
+    <string name="entity_browse_title_count_other">%1$d títulos</string>
 </resources>

@@ -2523,4 +2523,9 @@
     <string name="stream_info_subtitle_source_embedded">Ενσωματωμένο</string>
     <string name="stream_info_player_engine">Μηχανή αναπαραγωγής</string>
     <string name="stream_info_server">Διακομιστής</string>
+    <string name="compose_nav_settings">Ρυθμίσεις</string>
+    <string name="cw_airs_in_days_format">Πρεμιέρα σε %1$d ημέρες</string>
+    <string name="cw_airs_in_days_short_format">Σε %1$d ημέρες</string>
+    <string name="entity_browse_title_count_one">%1$d τίτλος</string>
+    <string name="entity_browse_title_count_other">%1$d τίτλοι</string>
 </resources>

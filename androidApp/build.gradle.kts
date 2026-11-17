@@ -282,3 +282,9 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4:${libs.versions.composeMultiplatform.get()}")
     debugImplementation("androidx.compose.ui:ui-test-manifest:${libs.versions.composeMultiplatform.get()}")
 }
+
+// Platform parity: an APK build also compiles the desktop (Windows/macOS) target, so shared code that
+// leaves desktop without an `actual` fails here. Skip for a quick local build with -Pnuvio.skipPlatformCheck=true.
+if (providers.gradleProperty("nuvio.skipPlatformCheck").orNull != "true") {
+    tasks.named("preBuild") { dependsOn(":composeApp:compileKotlinDesktop") }
+}

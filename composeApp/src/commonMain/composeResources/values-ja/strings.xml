@@ -2556,4 +2556,5 @@
     <string name="subtitle_shadow_opacity">シャドウの不透明度</string>
     <string name="subtitle_shadow_size">シャドウのサイズ</string>
     <string name="subtitle_reset_appearance">外観をリセット</string>
+    <string name="compose_nav_settings">設定</string>
 </resources>

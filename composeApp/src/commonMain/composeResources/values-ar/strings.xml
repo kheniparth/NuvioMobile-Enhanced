@@ -2527,4 +2527,7 @@
     <string name="subtitle_shadow_opacity">عتامة الظل</string>
     <string name="subtitle_shadow_size">حجم الظل</string>
     <string name="subtitle_reset_appearance">إعادة ضبط المظهر</string>
+    <string name="compose_nav_settings">الإعدادات</string>
+    <string name="entity_browse_title_count_one">%1$d عنوان</string>
+    <string name="entity_browse_title_count_other">%1$d عنوان</string>
 </resources>

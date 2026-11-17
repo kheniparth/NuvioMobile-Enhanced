@@ -2527,4 +2527,9 @@
         <item quantity="one">%d titolo</item>
         <item quantity="other">%d titoli</item>
     </plurals>
+  <string name="compose_nav_settings">Impostazioni</string>
+  <string name="cw_airs_in_days_format">In onda tra %1$d giorni</string>
+  <string name="cw_airs_in_days_short_format">Tra %1$d giorni</string>
+    <string name="entity_browse_title_count_one">%1$d titolo</string>
+    <string name="entity_browse_title_count_other">%1$d titoli</string>
 </resources>

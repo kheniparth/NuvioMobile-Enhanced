@@ -2557,4 +2557,7 @@
     <string name="subtitle_shadow_opacity">Dekking van de schaduw</string>
     <string name="subtitle_shadow_size">Grootte van de schaduw</string>
     <string name="subtitle_reset_appearance">Uiterlijk herstellen</string>
+    <string name="compose_nav_settings">Instellingen</string>
+    <string name="entity_browse_title_count_one">%1$d titel</string>
+    <string name="entity_browse_title_count_other">%1$d titels</string>
 </resources>

@@ -2286,4 +2286,7 @@
     <string name="stream_info_subtitle_source_addon">Аддон</string>
     <string name="stream_info_subtitle_source_embedded">Вшитые</string>
     <string name="stream_info_player_engine">Движок плеера</string>
+    <string name="compose_nav_settings">Настройки</string>
+    <string name="entity_browse_title_count_one">%1$d название</string>
+    <string name="entity_browse_title_count_other">%1$d названия</string>
 </resources>

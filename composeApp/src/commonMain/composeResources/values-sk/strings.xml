@@ -2573,4 +2573,7 @@
     <string name="settings_playback_downmix_maintain_volume">Zachovať pôvodnú hlasitosť pri downmixovaní</string>
     <string name="settings_playback_downmix_maintain_volume_description">Keď je možnosť vypnutá, normalizácia downmixu môže znížiť celkovú hlasitosť.</string>
     <string name="auth_notice_signed_out">Boli ste odhlásení z Nuvio. Prihláste sa znova.</string>
+    <string name="compose_nav_settings">Nastavenia</string>
+    <string name="entity_browse_title_count_one">%1$d titul</string>
+    <string name="entity_browse_title_count_other">%1$d titulov</string>
 </resources>

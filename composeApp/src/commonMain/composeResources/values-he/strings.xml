@@ -2514,6 +2514,7 @@
     <string name="stream_info_subtitle_source_addon">תוסף</string>
     <string name="stream_info_subtitle_source_embedded">מוטמע</string>
     <string name="stream_info_player_engine">מנוע נגן</string>
+    <string name="compose_nav_settings">הגדרות</string>
     <string name="stream_info_server">שרת</string>
     <string name="settings_group_you">אני</string>
     <string name="settings_group_look">מראה</string>

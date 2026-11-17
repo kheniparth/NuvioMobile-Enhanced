@@ -2294,4 +2294,7 @@
     <string name="stream_info_subtitle_source_addon">Doplněk</string>
     <string name="stream_info_subtitle_source_embedded">Vložené</string>
     <string name="stream_info_player_engine">Engine přehrávače</string>
+    <string name="compose_nav_settings">Nastavení</string>
+    <string name="entity_browse_title_count_one">%1$d titul</string>
+    <string name="entity_browse_title_count_other">%1$d titulů</string>
 </resources>

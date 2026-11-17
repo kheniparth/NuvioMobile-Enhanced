@@ -2574,4 +2574,6 @@
     <string name="subtitle_shadow_opacity">Độ mờ bóng</string>
     <string name="subtitle_shadow_size">Kích thước bóng</string>
     <string name="subtitle_reset_appearance">Đặt lại giao diện</string>
+    <string name="entity_browse_title_count_one">%1$d tiêu đề</string>
+    <string name="entity_browse_title_count_other">%1$d tiêu đề</string>
 </resources>
