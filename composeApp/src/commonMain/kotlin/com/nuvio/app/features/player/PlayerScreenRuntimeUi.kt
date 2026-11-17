@@ -346,64 +346,67 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                 }
                 val animeContentState = remember { mutableStateOf(false) }
                 if (isAnimePlayback && !animeContentState.value) animeContentState.value = true
-                PlatformPlayerSurface(
-                    sourceUrl = playerSurfaceSourceUrl,
-                    sourceAudioUrl = activeSourceAudioUrl,
-                    sourceHeaders = activeSourceHeaders,
-                    sourceResponseHeaders = activeSourceResponseHeaders,
-                    externalSubtitles = externalSubtitles,
-                    streamType = activeStreamType,
-                    modifier = videoModifier,
-                    playWhenReady = shouldPlay,
-                    initialPositionMs = activeInitialPositionMs.takeIf { it > 0L },
-                    initialPositionRequestKey = initialPositionRequestKey,
-                    resizeMode = if (partyPanelInset > 0.dp) PlayerResizeMode.Fit else resizeMode,
-                    playbackEngine = playbackEngineOverride ?: resolvedAutoEngine,
-                    animeContent = animeContentState.value,
-                    discPlaybackEnabled = !isLiveTvPlayback && !parentMetaType.equals("live", ignoreCase = true),
-                    liveStream = isLiveTvPlayback,
-                    onInitialPositionHandled = { key, handled ->
-                        if (active.value && playbackKey == activePlaybackKey && key == currentInitialPositionRequestKey()) {
-                            initialSeekApplied = handled
-                        }
-                    },
-                    onControllerReady = { controller ->
-                        if (active.value && playbackKey == activePlaybackKey) {
-                            playerController = controller
-                            playerControllerSourceUrl = playerSurfaceSourceUrl
-                        }
-                    },
-                    onSnapshot = { snapshot ->
-                        if (!active.value || !updatePlaybackSnapshot(snapshot, playbackKey)) return@PlatformPlayerSurface
-                        checkAutoSubtitleRewindWatermark(snapshot.positionMs)
-                        refreshAudioTracksIfChanged()
-                        if (!snapshot.isLoading) initialLoadCompleted = true
-                        if (snapshot.isEnded) {
-                            shouldPlay = false
-                            controlsVisible = !playerControlsLocked
-                        }
-                    },
-                    onError = { message ->
-                        if (!active.value || playbackKey != activePlaybackKey) return@PlatformPlayerSurface
-                        if (message != null && tryRefreshExpiredLinkAfterError(message)) {
-                            return@PlatformPlayerSurface
-                        }
-                        if (message != null && tryFallbackToNextSourceAfterError(message)) {
-                            return@PlatformPlayerSurface
-                        }
-                        // Engine failover is decided here, driven by its own player setting;
-                        // the engine's own decoder/MIME retries have already been tried.
-                        if (message != null && maybeFailoverPlaybackEngine(resolvedAutoEngine)) {
-                            return@PlatformPlayerSurface
-                        }
-                        errorMessage = message
-                        if (message != null) {
-                            scrubbingPositionMs = null
-                            controlsVisible = !playerControlsLocked
-                            removeFailedStreamFromCache()
-                        }
-                    },
-                )
+                // Desktop draws its own controls over the native video window and reads them from here.
+                CompositionLocalProvider(LocalPlayerControlsBridge provides playerControlsBridge()) {
+                    PlatformPlayerSurface(
+                        sourceUrl = playerSurfaceSourceUrl,
+                        sourceAudioUrl = activeSourceAudioUrl,
+                        sourceHeaders = activeSourceHeaders,
+                        sourceResponseHeaders = activeSourceResponseHeaders,
+                        externalSubtitles = externalSubtitles,
+                        streamType = activeStreamType,
+                        modifier = videoModifier,
+                        playWhenReady = shouldPlay,
+                        initialPositionMs = activeInitialPositionMs.takeIf { it > 0L },
+                        initialPositionRequestKey = initialPositionRequestKey,
+                        resizeMode = if (partyPanelInset > 0.dp) PlayerResizeMode.Fit else resizeMode,
+                        playbackEngine = playbackEngineOverride ?: resolvedAutoEngine,
+                        animeContent = animeContentState.value,
+                        discPlaybackEnabled = !isLiveTvPlayback && !parentMetaType.equals("live", ignoreCase = true),
+                        liveStream = isLiveTvPlayback,
+                        onInitialPositionHandled = { key, handled ->
+                            if (active.value && playbackKey == activePlaybackKey && key == currentInitialPositionRequestKey()) {
+                                initialSeekApplied = handled
+                            }
+                        },
+                        onControllerReady = { controller ->
+                            if (active.value && playbackKey == activePlaybackKey) {
+                                playerController = controller
+                                playerControllerSourceUrl = playerSurfaceSourceUrl
+                            }
+                        },
+                        onSnapshot = { snapshot ->
+                            if (!active.value || !updatePlaybackSnapshot(snapshot, playbackKey)) return@PlatformPlayerSurface
+                            checkAutoSubtitleRewindWatermark(snapshot.positionMs)
+                            refreshAudioTracksIfChanged()
+                            if (!snapshot.isLoading) initialLoadCompleted = true
+                            if (snapshot.isEnded) {
+                                shouldPlay = false
+                                controlsVisible = !playerControlsLocked
+                            }
+                        },
+                        onError = { message ->
+                            if (!active.value || playbackKey != activePlaybackKey) return@PlatformPlayerSurface
+                            if (message != null && tryRefreshExpiredLinkAfterError(message)) {
+                                return@PlatformPlayerSurface
+                            }
+                            if (message != null && tryFallbackToNextSourceAfterError(message)) {
+                                return@PlatformPlayerSurface
+                            }
+                            // Engine failover is decided here, driven by its own player setting;
+                            // the engine's own decoder/MIME retries have already been tried.
+                            if (message != null && maybeFailoverPlaybackEngine(resolvedAutoEngine)) {
+                                return@PlatformPlayerSurface
+                            }
+                            errorMessage = message
+                            if (message != null) {
+                                scrubbingPositionMs = null
+                                controlsVisible = !playerControlsLocked
+                                removeFailedStreamFromCache()
+                            }
+                        },
+                    )
+                }
             }
         }
 
