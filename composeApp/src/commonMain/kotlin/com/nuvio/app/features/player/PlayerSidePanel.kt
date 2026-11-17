@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.tvOverlayPanel
+import com.nuvio.app.core.ui.tvNotFocusable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -92,6 +94,7 @@ internal fun PlayerSidePanel(
                 .then(
                     if (modal) {
                         Modifier
+                            .tvNotFocusable()
                             .background(Color.Black.copy(alpha = 0.34f))
                             .clickable(
                                 interactionSource = backgroundInteraction,
@@ -124,6 +127,7 @@ internal fun PlayerSidePanel(
                         refractionHeight = 10.dp,
                         refractionAmount = 18.dp,
                     )
+                    .tvOverlayPanel()
                     .clickable(
                         interactionSource = panelInteraction,
                         indication = null,

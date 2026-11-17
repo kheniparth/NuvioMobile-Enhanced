@@ -1,6 +1,8 @@
 package com.nuvio.app.features.livetv
 
+import com.nuvio.app.core.ui.tvNotFocusable
 import com.nuvio.app.core.ui.nuvioScreenSideBleed
+import com.nuvio.app.core.ui.tvFocusOnAppear
 import androidx.compose.ui.input.pointer.pointerInput
 import com.nuvio.app.core.ui.background.appBackgroundCover
 import androidx.compose.animation.AnimatedVisibility
@@ -1213,7 +1215,7 @@ private fun LiveTvCategoryFilterChip(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.widthIn(min = 220.dp),
+            modifier = Modifier.widthIn(min = 220.dp).tvFocusOnAppear(),
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
@@ -1456,7 +1458,8 @@ private fun LiveTvChannelCard(
 ) {
     val tokens = MaterialTheme.nuvio
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        // TV: the remote can't step from a focused row into its star and play buttons, so only those take focus.
+        modifier = modifier.fillMaxWidth().tvNotFocusable(),
         onClick = onPlayClick,
         color = tokens.colors.surface,
         shape = tokens.shapes.compactCard,

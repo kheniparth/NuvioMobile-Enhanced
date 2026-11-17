@@ -43,6 +43,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.core.ui.LocalFold
+import com.nuvio.app.core.ui.LocalIsTv
+import androidx.compose.runtime.CompositionLocalProvider
+import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.p2p.formatP2pMegabytes
@@ -237,14 +240,27 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     }
 
     val keyboardFocusRequester = remember { FocusRequester() }
+    val playPauseFocusRequester = remember { FocusRequester() }
     val keyboardShortcutsEnabled = remember {
         derivedStateOf { !isAnyOverlayVisible && !playerControlsLocked && !isMiniPresentation }
     }
     val onKeyboardShortcut = rememberUpdatedState(::handleKeyboardShortcut)
+    val controlsVisibleState = remember { derivedStateOf { controlsVisible } }
     LaunchedEffect(keyboardShortcutsEnabled.value) {
         if (keyboardShortcutsEnabled.value) {
             runCatching { keyboardFocusRequester.requestFocus() }
         }
+    }
+    // Hidden controls take a focused button with them; hand focus back to the surface so keys keep working.
+    LaunchedEffect(controlsVisible) {
+        if (keyboardShortcutsEnabled.value && !controlsVisible) {
+            runCatching { keyboardFocusRequester.requestFocus() }
+        }
+    }
+
+    // TV: Back first hides the controls, like other TV players, instead of leaving playback.
+    PlatformBackHandler(enabled = LocalIsTv.current && controlsVisible && keyboardShortcutsEnabled.value) {
+        controlsVisible = false
     }
 
     BindAutoSyncRuntimeEffects() // AutoSync hook
@@ -259,6 +275,9 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                 focusRequester = keyboardFocusRequester,
                 enabledState = keyboardShortcutsEnabled,
                 onShortcutState = onKeyboardShortcut,
+                controlsVisibleState = controlsVisibleState,
+                onControlsActivity = { controlsActivityTick += 1 },
+                playPauseRequester = playPauseFocusRequester,
             )
             .playerSurfaceTapGestures(
                 layoutSize = layoutSize,
@@ -409,11 +428,13 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             )
         }
 
-        RenderPlayerControls(
-            isEpisode = isEpisode,
-            folded = fold != null,
-            modifier = panelModifier,
-        )
+        CompositionLocalProvider(LocalTvPlayPauseRequester provides playPauseFocusRequester) {
+            RenderPlayerControls(
+                isEpisode = isEpisode,
+                folded = fold != null,
+                modifier = panelModifier,
+            )
+        }
         Box(modifier = videoModifier) {
             RenderPlaybackOverlays(
                 runtime = runtime,

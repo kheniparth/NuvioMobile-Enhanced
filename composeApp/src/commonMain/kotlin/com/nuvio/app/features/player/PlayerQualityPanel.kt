@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.tvOverlayPanel
+import com.nuvio.app.core.ui.tvNotFocusable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -61,6 +63,7 @@ internal fun PlayerQualityPanel(
         Box(
             modifier = modifier
                 .fillMaxSize()
+                .tvNotFocusable()
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -91,6 +94,7 @@ internal fun PlayerQualityPanel(
                             refractionAmount = 18.dp,
                         )
                         .border(tokens.borders.thin, tokens.colors.borderDefault, tokens.shapes.playerPanel)
+                        .tvOverlayPanel()
                         .clickable(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() },

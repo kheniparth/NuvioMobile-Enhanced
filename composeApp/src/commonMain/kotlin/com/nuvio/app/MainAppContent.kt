@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import com.nuvio.app.core.ui.LocalIsTv
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.MutableTransitionState
@@ -353,7 +354,8 @@ internal fun MainAppContent(
         StreamAutoPlayPolicy::isEffectivelyEnabled,
     )
     var visiblePlayerEntries by remember { mutableIntStateOf(0) }
-    val miniPlayerHostEnabled = playerSettingsUiState.miniPlayerEnabled && !isIos
+    // TV: Back from the player just stops it; a floating mini player can't be reached with the remote.
+    val miniPlayerHostEnabled = playerSettingsUiState.miniPlayerEnabled && !isIos && !LocalIsTv.current
     val topPlayerRoute = currentRoute as? PlayerRoute
     val hostedPlayerRoute = MiniPlayerController.hostedRoute(topPlayerRoute, miniPlayerHostEnabled)
     var streamLandscapeLoadingVisible by remember(currentRoute) { mutableStateOf(false) }

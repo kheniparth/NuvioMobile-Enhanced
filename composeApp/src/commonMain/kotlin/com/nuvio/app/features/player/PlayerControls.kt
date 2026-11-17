@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -64,6 +66,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -943,6 +946,7 @@ internal fun PlayPauseControlButton(
 
     Box(
         modifier = Modifier
+            .then(LocalTvPlayPauseRequester.current?.let { Modifier.focusRequester(it) } ?: Modifier)
             .playerLiquidGlass(
                 shape = CircleShape,
                 refractionHeight = 10.dp,
@@ -1264,9 +1268,15 @@ internal fun PlayerSeekBar(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val isDragged by interactionSource.collectIsDraggedAsState()
+    // TV: the remote can focus the seek bar (Left/Right then seek), but the thin track shows no focus by itself.
+    val seekFocused by interactionSource.collectIsFocusedAsState()
     ReportTimelineTouch(durationMs > 0L && (isPressed || isDragged), onTouchChange)
     Column(modifier = modifier) {
-        Box {
+        Box(
+            Modifier.then(
+                if (seekFocused) Modifier.border(2.dp, Color.White, RoundedCornerShape(percent = 50)) else Modifier,
+            ),
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

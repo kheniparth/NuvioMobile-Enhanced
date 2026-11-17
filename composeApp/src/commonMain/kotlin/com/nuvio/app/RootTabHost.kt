@@ -23,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.rememberLifecycleOwner
+import com.nuvio.app.core.ui.LocalIsTv
 import com.nuvio.app.core.ui.LocalScreenActive
 
 @Composable
@@ -36,8 +37,10 @@ internal fun RootTabHost(
     val parentLifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val hostActive = active && parentLifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val focusManager = LocalFocusManager.current
+    // On TV the tab rail keeps focus across a switch (the old pane's canFocus = false drops anything left there).
+    val isTv = LocalIsTv.current
     DisposableEffect(selectedTab, hostActive, profileId) {
-        onDispose { focusManager.clearFocus(force = true) }
+        onDispose { if (!isTv) focusManager.clearFocus(force = true) }
     }
 
     key(profileId) {
@@ -87,7 +90,9 @@ private fun RootTabPane(
             Box(
                 Modifier.fillMaxSize()
                     .graphicsLayer()
-                    .focusProperties { canFocus = active }
+                    // Only switch focus off: `canFocus = true` would turn the tab's first focus group (a full-screen
+                    // container) into a focus stop that remote arrows can't leave.
+                    .focusProperties { if (!active) canFocus = false }
                     .pointerInput(active) {
                         if (!active) {
                             awaitPointerEventScope {

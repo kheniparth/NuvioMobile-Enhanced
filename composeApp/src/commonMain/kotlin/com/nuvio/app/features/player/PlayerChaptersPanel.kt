@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.tvOverlayPanel
+import com.nuvio.app.core.ui.tvNotFocusable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -88,6 +90,7 @@ internal fun PlayerChaptersPanel(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.34f))
+                .tvNotFocusable()
                 .clickable(
                     interactionSource = backgroundInteraction,
                     indication = null,
@@ -118,6 +121,7 @@ internal fun PlayerChaptersPanel(
                             fallback = tokens.colors.surfaceElevated,
                             backdropOpacity = 1f,
                         )
+                        .tvOverlayPanel()
                         .clickable(
                             interactionSource = panelInteraction,
                             indication = null,

@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui.jelly
 
+import com.nuvio.app.core.ui.tvFocusIndicationOrNull
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -144,7 +145,7 @@ internal fun JellyTabTargets(
                         selected = item.selected,
                         role = Role.Tab,
                         interactionSource = null,
-                        indication = null,
+                        indication = tvFocusIndicationOrNull(),
                         onClick = onClick,
                     )
                     .clearAndSetSemantics {

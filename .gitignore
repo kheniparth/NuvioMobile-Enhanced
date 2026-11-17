@@ -33,6 +33,10 @@ AGENTS.md
 PERFORMANCE_FINDINGS.md
 scripts/*
 !scripts/sign-ios-device-app.py
+!scripts/tv-login.sh
+!scripts/tv-livetv.sh
+!scripts/tv-livetv-prefs.py
+.env
 iosApp/Configuration/DeviceSigning.local.json
 
 # Local MPVKit iOS build environment (sparse APFS image, see MPVKit docs)

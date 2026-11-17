@@ -18,6 +18,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import com.nuvio.app.core.ui.LocalIsTv
+import com.nuvio.app.core.ui.TvNavigationRail
+import com.nuvio.app.core.ui.TvNavigationRailWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -106,7 +116,12 @@ internal fun MainTabsDestination(
         }
         val floatingBarOnTop = navBarStyleSetting != NavBarStyle.CLASSIC && navBarPosition == NavBarPosition.TOP
         // The backdrop source is only consumed by the custom floating bar, not native or CLASSIC navigation.
-        val floatingBarVisible = tabsRouteActive && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC
+        // TV swaps every bar for a left rail the remote can reach.
+        val isTv = LocalIsTv.current
+        val tvRailVisible = isTv && tabsRouteActive
+        val tvRailRequester = remember { FocusRequester() }
+        val tvContentRequester = remember { FocusRequester() }
+        val floatingBarVisible = !isTv && tabsRouteActive && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC
         val navBarBackdrop = if (floatingBarVisible) rememberNuvioBackdrop() else null
         val floatingNavigationItems = mainFloatingNavigationItems(
             highlightedTab = highlightedTab,
@@ -125,7 +140,7 @@ internal fun MainTabsDestination(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0),
             bottomBar = {
-                if (tabsRouteActive && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
+                if (!isTv && tabsRouteActive && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
                     MainClassicNavigationBar(
                         highlightedTab = highlightedTab,
                         showLiveTv = showLiveTvInNavigation,
@@ -139,6 +154,7 @@ internal fun MainTabsDestination(
             Box(modifier = Modifier.fillMaxSize()) {
                 CompositionLocalProvider(
                     LocalNuvioBottomNavigationOverlayPadding provides when {
+                        isTv -> 0.dp
                         tabsRouteActive && useNativeBottomTabs -> 49.dp
                         // A top pill floats over the content like the tablet CLASSIC bar, so
                         // nothing needs to be kept clear at the bottom.
@@ -163,14 +179,29 @@ internal fun MainTabsDestination(
                                 },
                             )
                             .then(if (tabsRouteActive && navBarStyleSetting == NavBarStyle.ADAPTIVE) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection) else Modifier)
-                            .padding(innerPadding),
+                            .padding(innerPadding)
+                            .padding(start = if (tvRailVisible) TvNavigationRailWidth else 0.dp)
+                            // TV: Right from the rail returns to the item last focused here.
+                            .then(if (tvRailVisible) Modifier.focusRequester(tvContentRequester).focusRestorer().focusGroup() else Modifier),
                     )
+                }
+
+                if (tvRailVisible) {
+                    var railHasFocus by remember { mutableStateOf(false) }
+                    TvNavigationRail(
+                        items = floatingNavigationItems,
+                        selectedRequester = tvRailRequester,
+                        contentRequester = tvContentRequester,
+                        modifier = Modifier.align(Alignment.CenterStart).onFocusChanged { railHasFocus = it.hasFocus },
+                    )
+                    // Back from the content goes to the rail first, as on other TV apps.
+                    PlatformBackHandler(enabled = !railHasFocus) { runCatching { tvRailRequester.requestFocus() } }
                 }
 
                 // CLASSIC keeps the previous per-form-factor chrome: a top rail on
                 // tablet/landscape and the solid bottom bar on phones. Every other
                 // style now uses the floating pill at the bottom on all sizes.
-                if (isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
+                if (!isTv && isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
                     TabletFloatingTopBar(
                         selectedTab = highlightedTab,
                         showLiveTv = showLiveTvInNavigation,

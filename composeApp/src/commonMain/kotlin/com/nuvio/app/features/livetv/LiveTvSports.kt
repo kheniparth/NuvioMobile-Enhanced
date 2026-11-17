@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv
 
+import com.nuvio.app.core.ui.tvNotFocusable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -496,7 +497,8 @@ private fun LiveTvSportsEventCard(
 ) {
     val tokens = MaterialTheme.nuvio
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        // TV: the remote can't step from a focused card into its channel chips, so only the chips take focus.
+        modifier = Modifier.fillMaxWidth().tvNotFocusable(),
         onClick = { channels.firstOrNull()?.let(onChannelClick) },
         enabled = channels.isNotEmpty(),
         color = tokens.colors.surface,

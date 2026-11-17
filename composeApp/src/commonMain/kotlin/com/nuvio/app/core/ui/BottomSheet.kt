@@ -135,6 +135,7 @@ fun NuvioModalBottomSheet(
             CompositionLocalProvider(LocalBottomInsetsConsumed provides true) {
                 Column(
                     modifier = modifier
+                        .tvFocusOnAppear()
                         .padding(NuvioTokens.Space.s10)
                         .appGlassBackdrop(SheetShape)
                         .clip(SheetShape)

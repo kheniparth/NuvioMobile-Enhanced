@@ -1,6 +1,7 @@
 package com.nuvio.app
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import com.nuvio.app.features.autosync.AutoSyncPreferencesAndroid
 import android.os.Bundle
@@ -9,7 +10,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.appcompat.app.AppCompatActivity
+import android.view.KeyEvent
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.runtime.remember
+import com.nuvio.app.core.ui.LocalIsTv
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.nuvio.app.core.auth.AuthStorage
 import com.nuvio.app.core.network.ServerConfigurationStorage
@@ -207,13 +221,55 @@ open class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val isTv by lazy {
+        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+    }
+
+    private var tvFocusManager: FocusManager? = null
+    private val noFocus: FocusState = object : FocusState {
+        override val isFocused = false
+        override val hasFocus = false
+        override val isCaptured = false
+    }
+    // Focus state of the whole UI (a group, so it sees focus in any screen).
+    private var tvComposeFocus: FocusState = noFocus
+
+    // Compose ignores arrow keys while nothing inside it is focused (at launch, and after screens clear
+    // focus), so a remote gets stuck. Tab-style traversal does work then, so use it to enter the UI.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val arrowDown = isTv && event.action == KeyEvent.ACTION_DOWN && event.keyCode in tvArrowKeys
+        // Nothing focused: take one Tab-style step in. One step per press, since Compose reports focus changes a
+        // frame later (a loop re-checking the state made every arrow jump three items).
+        if (arrowDown && !tvComposeFocus.hasFocus && tvFocusManager?.moveFocus(FocusDirection.Next) == true) return true
+        // A focused text field keeps Up/Down for its cursor, trapping the remote; on TV they leave the field instead.
+        if (arrowDown && (event.keyCode == KeyEvent.KEYCODE_DPAD_UP || event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) &&
+            (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).isAcceptingText
+        ) {
+            val direction = if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) FocusDirection.Up else FocusDirection.Down
+            if (tvFocusManager?.moveFocus(direction) == true) return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private val tvArrowKeys = setOf(
+        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+    )
+
     private fun showContent() {
         handleIncomingAppIntent(intent)
         setContent {
             val sheetBackdropSource = rememberNuvioBackdrop()
             val sheetBackdrop = remember(sheetBackdropSource) { NuvioSheetBackdrop(sheetBackdropSource) }
             NuvioSheetBackdropHost(sheetBackdrop = sheetBackdrop) {
-                App()
+                CompositionLocalProvider(LocalIsTv provides isTv) {
+                    if (isTv) {
+                        tvFocusManager = LocalFocusManager.current
+                        Box(Modifier.fillMaxSize().onFocusChanged { tvComposeFocus = it }.focusGroup()) { App() }
+                    } else {
+                        App()
+                    }
+                }
             }
         }
         contentReady = true

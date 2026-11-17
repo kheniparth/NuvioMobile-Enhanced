@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
@@ -92,9 +93,10 @@ internal fun Modifier.posterCardClickable(
         .then(this)
     if (onClick == null && onLongClick == null) return posterModifier
     return posterModifier
+        .tvFocusBorder(RoundedCornerShape(zoomCornerRadius))
         .combinedClickable(
             interactionSource = null,
-            indication = if (onPosterClickAnchor == null) LocalIndication.current else null,
+            indication = if (onPosterClickAnchor == null || LocalIsTv.current) LocalIndication.current else null,
             onClick = {
                 if (onClick != null) {
                     source.bounds?.let { bounds ->

@@ -1,6 +1,38 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.focusGroup
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
@@ -192,6 +224,102 @@ private val NuvioRippleConfiguration = RippleConfiguration(
     color = Color.Black,
 )
 
+/** True on Android TV (set by MainActivity); switches on remote-friendly focus visuals and player keys. */
+val LocalIsTv = staticCompositionLocalOf { false }
+
+// A remote user only sees where they are through the focus state layer; the black default is invisible on dark UI.
+private val TvRippleConfiguration = RippleConfiguration(
+    color = Color.White,
+    rippleAlpha = RippleAlpha(draggedAlpha = 0.16f, focusedAlpha = 0.24f, hoveredAlpha = 0.08f, pressedAlpha = 0.2f),
+)
+
+/** For clickables that hide their touch ripple: still null on touch devices, but shows focus on TV. */
+/** TV: a full-screen dismiss backdrop must not take focus, or the remote gets stuck on it. */
+@Composable
+fun Modifier.tvNotFocusable(): Modifier = if (LocalIsTv.current) focusProperties { canFocus = false } else this
+
+/**
+ * TV: put before an overlay panel's touch-swallowing clickable. The shell stops being a focus stop and,
+ * when the panel appears, focus moves to its first control so the remote can work it.
+ */
+@Composable
+fun Modifier.tvOverlayPanel(): Modifier =
+    if (LocalIsTv.current) tvFocusOnAppear().focusProperties { canFocus = false } else this
+
+/**
+ * TV: on a sheet, dialog or menu container. Popups open in their own window with nothing focused, and Compose
+ * ignores arrows then, so move focus to the first control inside once it appears.
+ */
+@Composable
+fun Modifier.tvFocusOnAppear(): Modifier {
+    if (!LocalIsTv.current) return this
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(requester) {
+        withFrameNanos { }
+        runCatching { requester.requestFocus() }
+    }
+    return focusRequester(requester).focusGroup()
+}
+
+/**
+ * TV: white outline while the clickable right after this modifier has focus. Use on cards with their own shape;
+ * [TvFocusIndication]'s outline did not show on posters and Continue Watching cards.
+ */
+@Composable
+fun Modifier.tvFocusBorder(shape: Shape): Modifier {
+    if (!LocalIsTv.current) return this
+    var focused by remember { mutableStateOf(false) }
+    return onFocusChanged { focused = it.isFocused }
+        .then(if (focused) Modifier.border(3.dp, Color.White, shape) else Modifier)
+}
+
+// TV: ripple plus a white outline while focused; the state layer alone is too faint from the couch.
+private object TvFocusIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = TvFocusIndicationNode(interactionSource)
+    override fun equals(other: Any?): Boolean = other === this
+    override fun hashCode(): Int = 0
+}
+
+private class TvFocusIndicationNode(private val source: InteractionSource) : DelegatingNode(), DrawModifierNode {
+    private var focused = false
+
+    init {
+        delegate(ripple().create(source))
+    }
+
+    override fun onAttach() {
+        // UNDISPATCHED: a clickable without its own interaction source creates this node on the first focus and
+        // emits that Focus right away; a dispatched collector would miss it, so the outline never showed.
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            source.interactions.collect {
+                val now = when (it) {
+                    is FocusInteraction.Focus -> true
+                    is FocusInteraction.Unfocus -> false
+                    else -> return@collect
+                }
+                if (now != focused) { focused = now; invalidateDraw() }
+            }
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        if (focused) {
+            val w = 3.dp.toPx()
+            drawRoundRect(
+                color = Color.White,
+                topLeft = Offset(w / 2, w / 2),
+                size = Size(size.width - w, size.height - w),
+                cornerRadius = CornerRadius(12.dp.toPx()),
+                style = Stroke(width = w),
+            )
+        }
+    }
+}
+
+@Composable
+fun tvFocusIndicationOrNull(): Indication? = if (LocalIsTv.current) LocalIndication.current else null
+
 @Composable
 fun NuvioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -214,7 +342,7 @@ fun NuvioTheme(
         ),
         LocalNuvioThemeTokens provides tokens,
         LocalNuvioTypeScale provides NuvioTypeTokens,
-        LocalRippleConfiguration provides NuvioRippleConfiguration,
+        LocalRippleConfiguration provides if (LocalIsTv.current) TvRippleConfiguration else NuvioRippleConfiguration,
         LocalAppTheme provides appTheme,
         LocalThemePalette provides palette,
     ) {
@@ -222,8 +350,11 @@ fun NuvioTheme(
             colorScheme = colorScheme,
             typography = NuvioTypography,
         ) {
-            SharedCardStylesProvider {
-                SkeletonAnimationProvider(content = content)
+            // MaterialTheme sets LocalIndication itself, so the TV override goes inside it.
+            CompositionLocalProvider(LocalIndication provides if (LocalIsTv.current) TvFocusIndication else LocalIndication.current) {
+                SharedCardStylesProvider {
+                    SkeletonAnimationProvider(content = content)
+                }
             }
         }
     }

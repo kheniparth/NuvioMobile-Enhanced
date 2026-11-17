@@ -57,6 +57,9 @@ android {
     compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
 
     signingConfigs {
+        // One debug key for Windows and WSL builds, so `adb install -r` keeps app data (login) across upgrades.
+        val sharedDebugKeystore = rootProject.file("keystore/debug.keystore")
+        if (sharedDebugKeystore.exists()) getByName("debug") { storeFile = sharedDebugKeystore }
         create("release") {
             if (releaseKeystore != null && releaseStorePassword != null && releaseKeyAlias != null && releaseKeyPassword != null) {
                 storeFile = releaseKeystore
@@ -130,6 +133,15 @@ android {
     }
 
     buildTypes {
+        // `-PtvOptimized=true`: a debuggable, unshrunk build takes ~25 s to open on a Chromecast and ANRs on early key presses.
+        if (providers.gradleProperty("tvOptimized").orNull == "true") getByName("debug") {
+            isDebuggable = false
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "../composeApp/proguard-rules.pro",
+            )
+        }
         getByName("release") {
             val minifyRelease = providers.gradleProperty("releaseMinifyEnabled")
                 .map(String::toBooleanStrict)

@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.LocalIsTv
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -210,7 +211,8 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
         runtime.BindMiniPlayerEffects(miniPresentation)
         runtime.BindPlayerRuntimeEffects()
         CompositionLocalProvider(
-            LocalLiquidGlassBackdrop provides rememberVideoFrameBackdrop(enabled = !runtime.isMiniPresentation && isLiquidGlassSupported()),
+            // TV: a 30 fps PixelCopy of the video plus blur shaders on every button is too much for a Chromecast-class GPU.
+            LocalLiquidGlassBackdrop provides rememberVideoFrameBackdrop(enabled = !LocalIsTv.current && !runtime.isMiniPresentation && isLiquidGlassSupported()),
             LocalPlayerControlGlassEnabled provides playerSettingsUiState.playerControlGlassEnabled,
         ) {
             runtime.RenderPlayerRuntimeUi(

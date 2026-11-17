@@ -1,5 +1,12 @@
 package com.nuvio.app.features.home.components
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.drawWithContent
+import com.nuvio.app.core.ui.tvFocusIndicationOrNull
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateContentSize
@@ -59,6 +66,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -259,6 +271,35 @@ internal fun HomeHeroSection(
     }
 
     val isCardStyle = heroStyle == HomeHeroStyle.CARD
+    var heroFocused by remember { mutableStateOf(false) }
+    // TV remote: left/right page the hero. It spans the full width, so focus has nowhere else to go sideways.
+    val heroRemotePaging = Modifier.onKeyEvent { event ->
+        val step = when (event.key) {
+            Key.DirectionLeft -> -1
+            Key.DirectionRight -> 1
+            else -> return@onKeyEvent false
+        }
+        if (items.size <= 1) return@onKeyEvent false
+        if (event.type == KeyEventType.KeyDown) {
+            coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + step) }
+        }
+        true
+    }
+        // TV focus cue: the hero is full-bleed and fades into the page, so an edge outline wouldn't show; draw one inset.
+        .onFocusChanged { heroFocused = it.isFocused }
+        .drawWithContent {
+            drawContent()
+            if (heroFocused) {
+                val inset = 12.dp.toPx()
+                drawRoundRect(
+                    color = Color.White,
+                    topLeft = Offset(inset, inset),
+                    size = Size(size.width - 2 * inset, size.height - 2 * inset),
+                    cornerRadius = CornerRadius(20.dp.toPx()),
+                    style = Stroke(width = 3.dp.toPx()),
+                )
+            }
+        }
     val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val useNativeNavigation = LocalUseNativeNavigation.current
     val cardInsetModifier = if (isCardStyle) {
@@ -574,6 +615,7 @@ internal fun HomeHeroSection(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .then(heroRemotePaging)
                                 .clickable(enabled = onItemClick != null) {
                                     onItemClick?.invoke(currentItem)
                                 },
@@ -582,6 +624,7 @@ internal fun HomeHeroSection(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .then(heroRemotePaging)
                                 .clickable(enabled = onItemClick != null) {
                                     onItemClick?.invoke(currentItem)
                                 },
@@ -658,7 +701,7 @@ internal fun HomeHeroSection(
                                 .background(Color.Black.copy(alpha = 0.35f))
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
+                                    indication = tvFocusIndicationOrNull(),
                                 ) {
                                     HeroTrailerAudioState.toggleMuted(HeroTrailerSurface.Home)
                                 }

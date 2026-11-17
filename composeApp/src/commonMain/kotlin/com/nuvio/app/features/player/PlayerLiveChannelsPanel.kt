@@ -1,5 +1,8 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.tvOverlayPanel
+import com.nuvio.app.core.ui.tvFocusOnAppear
+import com.nuvio.app.core.ui.tvNotFocusable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -174,6 +177,7 @@ fun PlayerLiveChannelsPanel(
         Box(
             modifier = modifier
                 .fillMaxSize()
+                .tvNotFocusable()
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -202,6 +206,7 @@ fun PlayerLiveChannelsPanel(
                             refractionAmount = 18.dp,
                         )
                         .border(1.dp, colorScheme.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(24.dp))
+                        .tvOverlayPanel()
                         .clickable(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() },
@@ -462,7 +467,8 @@ private fun PlayerLiveChannelCategoryFilterChip(
             onDismissRequest = { expanded = false },
             modifier = Modifier
                 .widthIn(min = 360.dp, max = 480.dp)
-                .heightIn(max = 560.dp),
+                .heightIn(max = 560.dp)
+                .tvFocusOnAppear(),
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
